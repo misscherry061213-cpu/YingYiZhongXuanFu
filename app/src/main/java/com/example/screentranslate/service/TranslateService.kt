@@ -140,14 +140,21 @@ class TranslateService : Service() {
                 }
                 bitmap.recycle()
 
-                if (blocks.isEmpty()) {
-                    overlayManager?.updateText("未识别到英文文本")
+                // 过滤太短或明显是乱码的文本
+                val validBlocks = blocks.filter { block ->
+                    val t = block.text.trim()
+                    t.length >= 3 &&
+                    t.any { it.isLetter() } &&
+                    !t.matches(Regex("^[0-9\\s.,:;!?\\-]+$"))
+                }
+
+                if (validBlocks.isEmpty()) {
                     overlayManager?.clearTextOverlays()
                     lastTextHash = 0
                     return@launch
                 }
 
-                val allText = blocks.joinToString("\n") { it.text }
+                val allText = validBlocks.joinToString("\n") { it.text }
                 val newHash = ImageDiffHelper.textHash(allText)
                 if (autoMode && newHash == lastTextHash) {
                     return@launch
@@ -155,13 +162,13 @@ class TranslateService : Service() {
                 lastTextHash = newHash
 
                 val translatedBlocks = mutableListOf<Pair<com.example.screentranslate.ocr.TextBlock, String>>()
-                for (block in blocks) {
+                for (block in validBlocks) {
                     val chinese = translator.translate(block.text)
-                    translatedBlocks.add(block to chinese)
+                    // 过滤翻译结果太短或几乎没变的
+                    if (chinese.isNotBlank() && chinese != block.text) {
+                        translatedBlocks.add(block to chinese)
+                    }
                 }
-
-                val summary = translatedBlocks.joinToString("\n") { it.second }
-                overlayManager?.updateText(summary)
 
                 overlayManager?.showTextOverlays(translatedBlocks)
 
