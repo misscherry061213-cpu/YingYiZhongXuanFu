@@ -23,7 +23,6 @@ class OverlayManager(private val context: Context) {
 
     private val textOverlays = mutableListOf<View>()
 
-    private var tvTranslation: TextView? = null
     private var btnAuto: TextView? = null
     private var btnTranslate: TextView? = null
     private var btnClose: TextView? = null
