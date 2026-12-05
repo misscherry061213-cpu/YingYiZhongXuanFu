@@ -1,49 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/titleBar"
-    android:layout_width="match_parent"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:background="#CC000000"
-    android:padding="8dp"
-    android:gravity="center_vertical">
-
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:text="英译中"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/btnAuto"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="自动:关"
-        android:textColor="#80CBC4"
-        android:textSize="13sp"
-        android:padding="6dp"
-        android:layout_marginEnd="8dp" />
+    android:orientation="vertical"
+    android:background="#00000000"
+    android:padding="4dp"
+    android:gravity="center_horizontal">
 
     <TextView
         android:id="@+id/btnTranslate"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="翻译"
-        android:textColor="#81D4FA"
+        android:textColor="#FFFFFF"
         android:textSize="13sp"
-        android:padding="6dp"
-        android:layout_marginEnd="8dp" />
+        android:background="#AA1976D2"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:layout_marginBottom="6dp" />
+
+    <TextView
+        android:id="@+id/btnAuto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="自动"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:background="#AA00897B"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:layout_marginBottom="6dp" />
+
+    <TextView
+        android:id="@+id/btnClear"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="清除"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:background="#AAF57C00"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:layout_marginBottom="6dp" />
 
     <TextView
         android:id="@+id/btnClose"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="停止"
-        android:textColor="#EF9A9A"
+        android:textColor="#FFFFFF"
         android:textSize="13sp"
-        android:padding="6dp" />
+        android:background="#AAD32F2F"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp" />
 
 </LinearLayout>
