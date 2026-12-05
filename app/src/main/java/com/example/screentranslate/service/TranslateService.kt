@@ -79,14 +79,19 @@ class TranslateService : Service() {
                     intent.getParcelableExtra(EXTRA_DATA)
                 }
 
-                if (data != null) {
-                    startForegroundWithNotification()
-                    initCapture(resultCode, data)
-                    overlayManager?.show()
-                    serviceScope.launch {
-                        translator.prepare()
-                    }
-                }
+ if (data != null) {
+    try {
+        startForegroundWithNotification()
+        initCapture(resultCode, data)
+        overlayManager?.show()
+        serviceScope.launch {
+            translator.prepare()
+        }
+    } catch (e: Exception) {
+        Log.e(TAG, "启动失败", e)
+        stopSelf()
+    }
+}
             }
             ACTION_STOP -> stopSelfSafe()
             ACTION_TRANSLATE_NOW -> doTranslate()
