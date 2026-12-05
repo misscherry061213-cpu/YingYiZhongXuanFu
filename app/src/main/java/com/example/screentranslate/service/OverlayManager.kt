@@ -38,7 +38,6 @@ class OverlayManager(private val context: Context) {
         val inflater = LayoutInflater.from(context)
         controlView = inflater.inflate(R.layout.overlay_translation, null)
 
-        tvTranslation = controlView!!.findViewById(R.id.tvTranslation)
         btnAuto = controlView!!.findViewById(R.id.btnAuto)
         btnTranslate = controlView!!.findViewById(R.id.btnTranslate)
         btnClose = controlView!!.findViewById(R.id.btnClose)
@@ -89,16 +88,13 @@ class OverlayManager(private val context: Context) {
     }
 
     fun updateText(text: String) {
-        tvTranslation?.text = text
+        // 顶部浮窗不再显示长译文
     }
 
     fun setAutoMode(enabled: Boolean) {
         btnAuto?.text = if (enabled) "自动:开" else "自动:关"
     }
 
-    /**
-     * 在原文位置显示译文覆盖
-     */
     fun showTextOverlays(blocks: List<Pair<TextBlock, String>>) {
         clearTextOverlays()
 
@@ -163,7 +159,6 @@ class OverlayManager(private val context: Context) {
             }
         }
         controlView = null
-        tvTranslation = null
         btnAuto = null
         btnTranslate = null
         btnClose = null
