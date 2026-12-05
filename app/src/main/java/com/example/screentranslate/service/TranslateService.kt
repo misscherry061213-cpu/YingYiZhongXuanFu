@@ -135,25 +135,36 @@ class TranslateService : Service() {
                     return@launch
                 }
 
-                val englishText = withContext(Dispatchers.IO) {
-                    textRecognizer.recognize(bitmap)
+                val blocks = withContext(Dispatchers.IO) {
+                    textRecognizer.recognizeWithBoxes(bitmap)
                 }
                 bitmap.recycle()
 
-                if (englishText.isBlank()) {
+                if (blocks.isEmpty()) {
                     overlayManager?.updateText("未识别到英文文本")
+                    overlayManager?.clearTextOverlays()
                     lastTextHash = 0
                     return@launch
                 }
 
-                val newHash = ImageDiffHelper.textHash(englishText)
+                val allText = blocks.joinToString("\n") { it.text }
+                val newHash = ImageDiffHelper.textHash(allText)
                 if (autoMode && newHash == lastTextHash) {
                     return@launch
                 }
                 lastTextHash = newHash
 
-                val chinese = translator.translate(englishText)
-                overlayManager?.updateText(chinese)
+                val translatedBlocks = mutableListOf<Pair<com.example.screentranslate.ocr.TextBlock, String>>()
+                for (block in blocks) {
+                    val chinese = translator.translate(block.text)
+                    translatedBlocks.add(block to chinese)
+                }
+
+                val summary = translatedBlocks.joinToString("\n") { it.second }
+                overlayManager?.updateText(summary)
+
+                overlayManager?.showTextOverlays(translatedBlocks)
+
                 updateNotification("已更新译文")
             } catch (e: Exception) {
                 Log.e(TAG, "translate error", e)
