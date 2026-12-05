@@ -25,10 +25,12 @@ class OverlayManager(private val context: Context) {
 
     private var btnAuto: TextView? = null
     private var btnTranslate: TextView? = null
+    private var btnClear: TextView? = null
     private var btnClose: TextView? = null
 
     var onTranslateClick: (() -> Unit)? = null
     var onAutoToggle: (() -> Unit)? = null
+    var onClearClick: (() -> Unit)? = null
     var onCloseClick: (() -> Unit)? = null
 
     @SuppressLint("ClickableViewAccessibility")
@@ -40,10 +42,12 @@ class OverlayManager(private val context: Context) {
 
         btnAuto = controlView!!.findViewById(R.id.btnAuto)
         btnTranslate = controlView!!.findViewById(R.id.btnTranslate)
+        btnClear = controlView!!.findViewById(R.id.btnClear)
         btnClose = controlView!!.findViewById(R.id.btnClose)
 
         btnTranslate?.setOnClickListener { onTranslateClick?.invoke() }
         btnAuto?.setOnClickListener { onAutoToggle?.invoke() }
+        btnClear?.setOnClickListener { onClearClick?.invoke() }
         btnClose?.setOnClickListener { onCloseClick?.invoke() }
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -54,28 +58,34 @@ class OverlayManager(private val context: Context) {
         }
 
         controlParams = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP
-            x = 0
-            y = 80
+            gravity = Gravity.TOP or Gravity.END
+            x = 16
+            y = 200
         }
 
+        // 支持拖动
+        var initialX = 0
         var initialY = 0
+        var initialTouchX = 0f
         var initialTouchY = 0f
-        controlView!!.findViewById<View>(R.id.titleBar).setOnTouchListener { _, event ->
+        controlView!!.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    initialX = controlParams!!.x
                     initialY = controlParams!!.y
+                    initialTouchX = event.rawX
                     initialTouchY = event.rawY
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    controlParams!!.x = initialX - (event.rawX - initialTouchX).toInt()
                     controlParams!!.y = initialY + (event.rawY - initialTouchY).toInt()
                     windowManager.updateViewLayout(controlView, controlParams)
                     true
@@ -88,11 +98,11 @@ class OverlayManager(private val context: Context) {
     }
 
     fun updateText(text: String) {
-        // 顶部浮窗不再显示长译文
+        // 不再显示长译文
     }
 
     fun setAutoMode(enabled: Boolean) {
-        btnAuto?.text = if (enabled) "自动:开" else "自动:关"
+        btnAuto?.text = if (enabled) "自动开" else "自动"
     }
 
     fun showTextOverlays(blocks: List<Pair<TextBlock, String>>) {
@@ -119,7 +129,7 @@ class OverlayManager(private val context: Context) {
 
             val box: Rect = block.boundingBox
             val params = WindowManager.LayoutParams(
-                box.width().coerceAtLeast(100),
+                box.width().coerceAtLeast(80),
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -161,6 +171,7 @@ class OverlayManager(private val context: Context) {
         controlView = null
         btnAuto = null
         btnTranslate = null
+        btnClear = null
         btnClose = null
     }
 
