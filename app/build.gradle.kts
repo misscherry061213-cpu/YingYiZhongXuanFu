@@ -52,7 +52,10 @@ dependencies {
     // ML Kit Text Recognition (Latin / English)
     implementation("com.google.mlkit:text-recognition:16.0.0")
 
-    // ML Kit On-Device Translation (en -> zh)
+    // ML Kit Text Recognition (Japanese)
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.0")
+
+    // ML Kit On-Device Translation
     implementation("com.google.mlkit:translate:17.0.2")
 
     // Coroutines
