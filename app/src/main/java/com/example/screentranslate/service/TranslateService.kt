@@ -8,9 +8,7 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.screentranslate.MainActivity
@@ -37,6 +35,7 @@ class TranslateService : Service() {
 
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_DATA = "data"
+        const val EXTRA_LANGUAGE = "language"  // "en" 或 "ja"
 
         private const val CHANNEL_ID = "translate_service_channel"
         private const val NOTIFICATION_ID = 1001
@@ -55,6 +54,7 @@ class TranslateService : Service() {
     private var autoJob: Job? = null
     private var lastTextHash = 0
     private var isTranslating = false
+    private var currentLanguage = "en"  // "en" 或 "ja"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -77,20 +77,21 @@ class TranslateService : Service() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(EXTRA_DATA)
                 }
+                currentLanguage = intent.getStringExtra(EXTRA_LANGUAGE) ?: "en"
 
- if (data != null) {
-    try {
-        startForegroundWithNotification()
-        initCapture(resultCode, data)
-        overlayManager?.show()
-        serviceScope.launch {
-            translator.prepare()
-        }
-    } catch (e: Exception) {
-        Log.e(TAG, "启动失败", e)
-        stopSelf()
-    }
-}
+                if (data != null) {
+                    try {
+                        startForegroundWithNotification()
+                        initCapture(resultCode, data)
+                        overlayManager?.show()
+                        serviceScope.launch {
+                            translator.prepare(currentLanguage)
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "启动失败", e)
+                        stopSelf()
+                    }
+                }
             }
             ACTION_STOP -> stopSelfSafe()
             ACTION_TRANSLATE_NOW -> doTranslate()
@@ -100,7 +101,8 @@ class TranslateService : Service() {
     }
 
     private fun startForegroundWithNotification() {
-        val notification = buildNotification("服务运行中，点击可翻译或停止")
+        val langName = if (currentLanguage == "ja") "日文" else "英文"
+        val notification = buildNotification("服务运行中（$langName → 中文）")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -121,7 +123,6 @@ class TranslateService : Service() {
     private fun doTranslate() {
         if (isTranslating) return
         isTranslating = true
-        overlayManager?.updateText("正在识别并翻译…")
 
         serviceScope.launch {
             try {
@@ -130,20 +131,18 @@ class TranslateService : Service() {
                 }
 
                 if (bitmap == null) {
-                    overlayManager?.updateText("截屏失败，请重试")
                     return@launch
                 }
 
                 val blocks = withContext(Dispatchers.IO) {
-                    textRecognizer.recognizeWithBoxes(bitmap)
+                    textRecognizer.recognizeWithBoxes(bitmap, currentLanguage)
                 }
                 bitmap.recycle()
 
-                // 过滤太短或明显是乱码的文本（日文允许更短）
                 val validBlocks = blocks.filter { block ->
                     val t = block.text.trim()
                     val hasJapanese = t.any { it in '\u3040'..'\u30FF' }
-                    val minLen = if (hasJapanese) 1 else 2
+                    val minLen = if (currentLanguage == "ja") 1 else 2
                     t.length >= minLen &&
                     (t.any { it.isLetter() } || hasJapanese) &&
                     !t.matches(Regex("^[0-9\\s.,:;!?\\-]+$"))
@@ -164,19 +163,16 @@ class TranslateService : Service() {
 
                 val translatedBlocks = mutableListOf<Pair<com.example.screentranslate.ocr.TextBlock, String>>()
                 for (block in validBlocks) {
-                    val chinese = translator.translate(block.text)
-                    // 过滤翻译结果太短或几乎没变的
+                    val chinese = translator.translate(block.text, currentLanguage)
                     if (chinese.isNotBlank() && chinese != block.text) {
                         translatedBlocks.add(block to chinese)
                     }
                 }
 
                 overlayManager?.showTextOverlays(translatedBlocks)
-
                 updateNotification("已更新译文")
             } catch (e: Exception) {
                 Log.e(TAG, "translate error", e)
-                overlayManager?.updateText("翻译出错：${e.message}")
             } finally {
                 isTranslating = false
             }
@@ -186,7 +182,6 @@ class TranslateService : Service() {
     private fun toggleAutoMode() {
         autoMode = !autoMode
         overlayManager?.setAutoMode(autoMode)
-
         if (autoMode) {
             startAutoLoop()
             updateNotification("自动模式已开启")
@@ -217,13 +212,11 @@ class TranslateService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-
         val translateIntent = PendingIntent.getService(
             this, 1,
             Intent(this, TranslateService::class.java).setAction(ACTION_TRANSLATE_NOW),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-
         val stopIntent = PendingIntent.getService(
             this, 2,
             Intent(this, TranslateService::class.java).setAction(ACTION_STOP),
