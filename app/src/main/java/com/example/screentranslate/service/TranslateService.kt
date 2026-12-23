@@ -141,11 +141,13 @@ class TranslateService : Service() {
                 }
                 bitmap.recycle()
 
-                // 过滤太短或明显是乱码的文本
+                // 过滤太短或明显是乱码的文本（日文允许更短）
                 val validBlocks = blocks.filter { block ->
                     val t = block.text.trim()
-                    t.length >= 3 &&
-                    t.any { it.isLetter() } &&
+                    val hasJapanese = t.any { it in '\u3040'..'\u30FF' }
+                    val minLen = if (hasJapanese) 1 else 2
+                    t.length >= minLen &&
+                    (t.any { it.isLetter() } || hasJapanese) &&
                     !t.matches(Regex("^[0-9\\s.,:;!?\\-]+$"))
                 }
 
