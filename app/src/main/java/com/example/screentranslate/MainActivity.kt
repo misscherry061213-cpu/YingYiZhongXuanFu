@@ -36,14 +36,17 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val language = if (binding.rbJapanese.isChecked) "ja" else "en"
             val intent = Intent(this, TranslateService::class.java).apply {
                 action = TranslateService.ACTION_START
                 putExtra(TranslateService.EXTRA_RESULT_CODE, result.resultCode)
                 putExtra(TranslateService.EXTRA_DATA, result.data)
+                putExtra(TranslateService.EXTRA_LANGUAGE, language)
             }
             ContextCompat.startForegroundService(this, intent)
-            binding.tvStatus.text = "状态：服务已启动（顶部浮窗已出现）"
-            Toast.makeText(this, "翻译服务已启动", Toast.LENGTH_SHORT).show()
+            val langName = if (language == "ja") "日文" else "英文"
+            binding.tvStatus.text = "状态：服务已启动（$langName → 中文）"
+            Toast.makeText(this, "翻译服务已启动（$langName）", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "需要屏幕录制权限才能截屏翻译", Toast.LENGTH_LONG).show()
         }
@@ -68,7 +71,6 @@ class MainActivity : AppCompatActivity() {
                 requestOverlayPermission()
                 return@setOnClickListener
             }
-            // 请求 MediaProjection（截屏权限）
             val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             mediaProjectionLauncher.launch(mpm.createScreenCaptureIntent())
         }
