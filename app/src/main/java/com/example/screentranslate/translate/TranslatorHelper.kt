@@ -31,63 +31,64 @@ class TranslatorHelper {
         .readTimeout(12, TimeUnit.SECONDS)
         .build()
 
-    suspend fun prepare() {
-        // 英文 → 中文
-        if (enTranslator == null) {
-            val options = TranslatorOptions.Builder()
-                .setSourceLanguage(TranslateLanguage.ENGLISH)
-                .setTargetLanguage(TranslateLanguage.CHINESE)
-                .build()
-            enTranslator = Translation.getClient(options)
-            try {
-                enTranslator?.downloadModelIfNeeded(
-                    DownloadConditions.Builder().build()
-                )?.await()
-                enReady = true
-                Log.d(TAG, "英文翻译模型就绪")
-            } catch (e: Exception) {
-                Log.w(TAG, "英文模型下载失败: ${e.message}")
-                enReady = false
+    /**
+     * 按当前语言准备对应模型
+     */
+    suspend fun prepare(language: String = "en") {
+        if (language == "ja") {
+            if (jaTranslator == null) {
+                val options = TranslatorOptions.Builder()
+                    .setSourceLanguage(TranslateLanguage.JAPANESE)
+                    .setTargetLanguage(TranslateLanguage.CHINESE)
+                    .build()
+                jaTranslator = Translation.getClient(options)
+                try {
+                    jaTranslator?.downloadModelIfNeeded(
+                        DownloadConditions.Builder().build()
+                    )?.await()
+                    jaReady = true
+                    Log.d(TAG, "日文翻译模型就绪")
+                } catch (e: Exception) {
+                    Log.w(TAG, "日文模型下载失败: ${e.message}")
+                    jaReady = false
+                }
             }
-        }
-
-        // 日文 → 中文
-        if (jaTranslator == null) {
-            val options = TranslatorOptions.Builder()
-                .setSourceLanguage(TranslateLanguage.JAPANESE)
-                .setTargetLanguage(TranslateLanguage.CHINESE)
-                .build()
-            jaTranslator = Translation.getClient(options)
-            try {
-                jaTranslator?.downloadModelIfNeeded(
-                    DownloadConditions.Builder().build()
-                )?.await()
-                jaReady = true
-                Log.d(TAG, "日文翻译模型就绪")
-            } catch (e: Exception) {
-                Log.w(TAG, "日文模型下载失败: ${e.message}")
-                jaReady = false
+        } else {
+            if (enTranslator == null) {
+                val options = TranslatorOptions.Builder()
+                    .setSourceLanguage(TranslateLanguage.ENGLISH)
+                    .setTargetLanguage(TranslateLanguage.CHINESE)
+                    .build()
+                enTranslator = Translation.getClient(options)
+                try {
+                    enTranslator?.downloadModelIfNeeded(
+                        DownloadConditions.Builder().build()
+                    )?.await()
+                    enReady = true
+                    Log.d(TAG, "英文翻译模型就绪")
+                } catch (e: Exception) {
+                    Log.w(TAG, "英文模型下载失败: ${e.message}")
+                    enReady = false
+                }
             }
         }
     }
 
     /**
-     * 自动判断主要是英文还是日文，再翻译成简体中文
+     * @param language "en" 或 "ja"
      */
-    suspend fun translate(text: String): String = withContext(Dispatchers.IO) {
+    suspend fun translate(text: String, language: String = "en"): String = withContext(Dispatchers.IO) {
         if (text.isBlank()) return@withContext ""
 
-        val isJapanese = containsJapanese(text)
-
-        // 1. 优先离线
-        val offline = if (isJapanese && jaReady && jaTranslator != null) {
+        // 1. 离线优先
+        val offline = if (language == "ja" && jaReady && jaTranslator != null) {
             try {
                 jaTranslator!!.translate(text).await()
             } catch (e: Exception) {
                 Log.w(TAG, "日文离线翻译失败: ${e.message}")
                 null
             }
-        } else if (!isJapanese && enReady && enTranslator != null) {
+        } else if (language != "ja" && enReady && enTranslator != null) {
             try {
                 enTranslator!!.translate(text).await()
             } catch (e: Exception) {
@@ -102,18 +103,11 @@ class TranslatorHelper {
 
         // 2. 在线备用
         try {
-            onlineTranslate(text, isJapanese)
+            onlineTranslate(text, language == "ja")
         } catch (e: Exception) {
             Log.e(TAG, "在线翻译失败: ${e.message}")
             text
         }
-    }
-
-    private fun containsJapanese(text: String): Boolean {
-        return text.any { ch ->
-            ch in '\u3040'..'\u30FF' ||  // 平假名 + 片假名
-            ch in '\u4E00'..'\u9FFF'     // 汉字（日文也可能有）
-        } && text.any { it in '\u3040'..'\u30FF' }
     }
 
     private fun onlineTranslate(text: String, isJapanese: Boolean): String {
