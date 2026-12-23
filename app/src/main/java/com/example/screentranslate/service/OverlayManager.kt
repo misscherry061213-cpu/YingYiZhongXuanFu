@@ -123,6 +123,12 @@ class OverlayManager(private val context: Context) {
         for ((block, translated) in blocks) {
             if (translated.isBlank()) continue
 
+            // 跳过靠近右侧控制按钮的区域，防止盖住按钮
+            val screenWidth = context.resources.displayMetrics.widthPixels
+            if (block.boundingBox.right > screenWidth - 180) {
+                continue
+            }
+
             val tv = TextView(context).apply {
                 text = translated
                 setTextColor(Color.WHITE)
