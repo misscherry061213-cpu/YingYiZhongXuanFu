@@ -63,9 +63,7 @@ class TranslateService : Service() {
         createNotificationChannel()
         overlayManager = OverlayManager(this).apply {
             onTranslateClick = { doTranslate() }
-            onAutoToggle = { toggleAutoMode() }
             onClearClick = { overlayManager?.clearTextOverlays() }
-            onCloseClick = { stopSelfSafe() }
         }
     }
 
